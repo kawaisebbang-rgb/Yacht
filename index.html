@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>요트 다이스 (한글 · 스위치 스타일 · 2P)</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#141c35;
+    --stroke:rgba(255,255,255,.20);
+    --stroke2:rgba(255,255,255,.28);
+    --text:#eef1ff;
+    --muted:#b7bfdc;
+    --p1:#6aa9ff;
+    --p2:#4ee0a0;
+    --accent:#ffcc66;
+    --tray:#1a2342;
+    --trayInner:#8a1f2e;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh;
+    background:
+      radial-gradient(1100px 700px at 20% 10%, rgba(124,92,255,.18), transparent 60%),
+      radial-gradient(900px 700px at 85% 25%, rgba(39,208,125,.12), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  .app{
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 14px;
+    display:grid;
+    grid-template-columns: 380px 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  @media (max-width: 980px){
+    .app{grid-template-columns: 1fr;}
+  }
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,.05), transparent 55%), var(--panel);
+    border:2px solid var(--stroke);
+    border-radius: 18px;
+    overflow:hidden;
+  }
+
+  /* LEFT SCOREBOARD */
+  .scoreHead{
+    padding:14px 14px 12px;
+    background: rgba(0,0,0,.18);
+    border-bottom:2px solid var(--stroke);
+    display:flex; gap:10px; align-items:center; justify-content:space-between;
+  }
+  .scoreHead .turn{
+    font-weight:900;
+    font-size:20px;
+  }
+  .who{
+    display:flex; align-items:center; gap:10px;
+    font-size:16px;
+    font-weight:900;
+  }
+  .dot{
+    width:14px;height:14px;border-radius:50%;
+    background: var(--p1);
+    box-shadow: 0 0 0 4px rgba(255,255,255,.08);
+  }
+  .dot.p2{background:var(--p2)}
+
+  table{
+    width:100%;
+    border-collapse: collapse;
+    font-size:18px;
+  }
+  th, td{
+    border:2px solid var(--stroke2);
+    padding:10px 10px;
+  }
+  th{
+    background: rgba(0,0,0,.18);
+    color: var(--muted);
+    font-size:16px;
+    text-align:center;
+  }
+  td:first-child{
+    font-weight:900;
+  }
+  .pcol{
+    width:92px;
+    text-align:center;
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size:18px;
+  }
+
+  .activeColP1 td.p1{outline:3px solid rgba(106,169,255,.45); outline-offset:-3px}
+  .activeColP2 td.p2{outline:3px solid rgba(78,224,160,.45); outline-offset:-3px}
+
+  .lockedVal{font-weight:900}
+  .candVal{
+    font-weight:1000;
+    color:#201500;
+    background: var(--accent);
+    border-radius:10px;
+    padding:4px 10px;
+    display:inline-block;
+    min-width: 60px;
+  }
+
+  .clickable{cursor:pointer; user-select:none}
+  .clickable:hover td{background: rgba(255,255,255,.06)}
+  .disabledClick{cursor:not-allowed}
+  .disabledClick td{background: rgba(0,0,0,.10)}
+
+  .sectionRow td{
+    background: rgba(0,0,0,.20);
+    color: var(--muted);
+    font-size:16px;
+    font-weight:800;
+  }
+  .totalRow td{
+    background: rgba(0,0,0,.25);
+    font-weight:1000;
+  }
+
+  /* CENTER */
+  .center{
+    padding: 14px;
+    display:flex;
+    flex-direction:column;
+    gap: 12px;
+  }
+  .tray{
+    border-radius: 18px;
+    border:2px solid var(--stroke);
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), var(--tray);
+    padding: 16px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .trayInner{
+    width:min(820px, 100%);
+    border-radius: 16px;
+    background: radial-gradient(900px 350px at 50% 0%, rgba(255,255,255,.10), transparent 60%), var(--trayInner);
+    border:2px solid rgba(0,0,0,.25);
+    padding: 16px;
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    align-items:center;
+    min-height: 190px;
+  }
+
+  .die{
+    aspect-ratio: 1/1;
+    border-radius: 16px;
+    background: #f4f6ff;
+    border: 2px solid rgba(0,0,0,.18);
+    box-shadow: 0 12px 26px rgba(0,0,0,.28);
+    position:relative;
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 12%;
+    gap: 10%;
+    cursor:pointer;
+    user-select:none;
+    touch-action: manipulation;
+  }
+  .die.empty{
+    background: rgba(255,255,255,.20);
+    border: 2px dashed rgba(255,255,255,.30);
+    box-shadow:none;
+    cursor:default;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:1000;
+    color: rgba(255,255,255,.75);
+    font-size:30px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+  .die.locked{
+    outline: 5px solid rgba(255,204,102,.98);
+    outline-offset: 2px;
+  }
+  .pip{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    background:#111;
+    opacity:0;
+  }
+  .pip.on{opacity:1}
+
+  .keepTag{
+    position:absolute;
+    top:-10px; left:50%;
+    transform: translateX(-50%);
+    font-size:14px;
+    font-weight:900;
+    padding:5px 10px;
+    border-radius:999px;
+    border:2px solid var(--stroke);
+    background: rgba(0,0,0,.22);
+    color: var(--muted);
+    display:none;
+  }
+  .die.locked .keepTag{display:inline-flex}
+
+  .controls{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .btns{
+    display:flex; gap:10px; flex-wrap:wrap;
+  }
+  button{
+    padding:14px 16px;
+    border-radius:16px;
+    border:2px solid var(--stroke);
+    background: rgba(255,255,255,.06);
+    color: var(--text);
+    font-weight:1000;
+    font-size:18px;
+    cursor:pointer;
+    touch-action: manipulation;
+  }
+  button.primary{
+    background: linear-gradient(180deg, rgba(124,92,255,.40), rgba(124,92,255,.14));
+    border-color: rgba(124,92,255,.65);
+  }
+  button.danger{
+    background: linear-gradient(180deg, rgba(255,92,122,.26), rgba(255,92,122,.10));
+    border-color: rgba(255,92,122,.65);
+  }
+  button:disabled{opacity:.45; cursor:not-allowed}
+  .miniStat{
+    display:flex; gap:10px; flex-wrap:wrap;
+    color: var(--muted);
+    font-size:18px;
+    font-weight:900;
+  }
+  .miniStat b{color:var(--text)}
+  .winner{
+    margin-top:8px;
+    padding:12px 14px;
+    border-radius:16px;
+    border:2px solid var(--stroke);
+    background: rgba(255,255,255,.04);
+    font-weight:1000;
+    font-size:20px;
+    display:none;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <section class="card" id="scoreCard">
+      <div class="scoreHead">
+        <div class="turn">턴 <span id="turnNo">1</span>/12</div>
+        <div class="who">
+          <span class="dot" id="whoDot"></span>
+          <span id="whoText">플레이어 1</span>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left;padding-left:12px;">요트 다이스</th>
+            <th class="pcol">P1</th>
+            <th class="pcol">P2</th>
+          </tr>
+        </thead>
+        <tbody id="scoreBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="center">
+        <div class="tray">
+          <div class="trayInner" id="diceWrap"></div>
+        </div>
+
+        <div class="controls">
+          <div class="btns">
+            <button class="primary" id="rerollBtn">굴리기</button>
+            <button class="danger" id="newBtn">새 게임</button>
+          </div>
+          <div class="miniStat">
+            <span>남은 굴리기 <b id="rollsLeft">3</b></span>
+            <span>총점(P1/P2) <b id="totals">0 / 0</b></span>
+          </div>
+        </div>
+
+        <div class="winner" id="winnerBox"></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  const CATS = [
+    {key:'ones',   label:'에이스',  type:'upper', face:1},
+    {key:'twos',   label:'듀얼',    type:'upper', face:2},
+    {key:'threes', label:'트리플',  type:'upper', face:3},
+    {key:'fours',  label:'쿼드',    type:'upper', face:4},
+    {key:'fives',  label:'펜타',    type:'upper', face:5},
+    {key:'sixes',  label:'헥사',    type:'upper', face:6},
+    {key:'choice', label:'초이스',  type:'lower'},
+    {key:'4kind',  label:'포커',    type:'lower'},
+    {key:'full',   label:'풀 하우스', type:'lower'},
+    {key:'ss',     label:'스몰 스트레이트', type:'lower'},
+    {key:'ls',     label:'라지 스트레이트', type:'lower'},
+    {key:'yacht',  label:'요트',    type:'lower'},
+  ];
+
+  const state = {
+    p: 0,
+    rollsLeft: 3,
+    hasRolled: false,                // ✅ 첫 롤 전인지 여부
+    dice: [null,null,null,null,null],// ✅ 처음엔 비어있음
+    locked: [false,false,false,false,false],
+    scores: [Object.create(null), Object.create(null)]
+  };
+
+  const scoreCard = document.getElementById('scoreCard');
+  const scoreBody = document.getElementById('scoreBody');
+  const diceWrap  = document.getElementById('diceWrap');
+  const rerollBtn = document.getElementById('rerollBtn');
+  const newBtn    = document.getElementById('newBtn');
+
+  const turnNo    = document.getElementById('turnNo');
+  const whoDot    = document.getElementById('whoDot');
+  const whoText   = document.getElementById('whoText');
+
+  const rollsLeft = document.getElementById('rollsLeft');
+  const totalsEl  = document.getElementById('totals');
+  const winnerBox = document.getElementById('winnerBox');
+
+  const randDie = () => 1 + Math.floor(Math.random()*6);
+  const sum = (arr) => arr.reduce((a,b)=>a+b,0);
+
+  function counts(dice){
+    const m = new Map();
+    for(const d of dice) m.set(d, (m.get(d)||0)+1);
+    return m;
+  }
+  function isNKind(dice, n){
+    for(const v of counts(dice).values()) if(v >= n) return true;
+    return false;
+  }
+  function isFullHouse(dice){
+    const arr = [...counts(dice).values()].sort((a,b)=>a-b);
+    return arr.length === 2 && arr[0] === 2 && arr[1] === 3;
+  }
+  function straightLen(dice){
+    const uniq = [...new Set(dice)].sort((a,b)=>a-b);
+    let best=1, cur=1;
+    for(let i=1;i<uniq.length;i++){
+      if(uniq[i] === uniq[i-1]+1){ cur++; best=Math.max(best,cur); }
+      else cur=1;
+    }
+    return best;
+  }
+
+  function scoreFor(key, dice){
+    const m = counts(dice);
+    const s = sum(dice);
+    switch(key){
+      case 'ones':   return (m.get(1)||0)*1;
+      case 'twos':   return (m.get(2)||0)*2;
+      case 'threes': return (m.get(3)||0)*3;
+      case 'fours':  return (m.get(4)||0)*4;
+      case 'fives':  return (m.get(5)||0)*5;
+      case 'sixes':  return (m.get(6)||0)*6;
+
+      case 'choice': return s;
+      case '4kind':  return isNKind(dice,4) ? s : 0;
+      case 'full':   return isFullHouse(dice) ? s : 0;
+      case 'ss':     return straightLen(dice) >= 4 ? 15 : 0;
+      case 'ls':     return straightLen(dice) >= 5 ? 30 : 0;
+      case 'yacht':  return isNKind(dice,5) ? 50 : 0;
+      default: return 0;
+    }
+  }
+
+  function upperTotal(p){
+    const keys=['ones','twos','threes','fours','fives','sixes'];
+    return keys.reduce((t,k)=> t + (state.scores[p][k] ?? 0), 0);
+  }
+  function bonus(p){ return upperTotal(p) >= 63 ? 35 : 0; }
+  function total(p){
+    const catSum = CATS.reduce((t,c)=> t + (state.scores[p][c.key] ?? 0), 0);
+    return catSum + bonus(p);
+  }
+  function filled(p){
+    return CATS.reduce((n,c)=> n + (state.scores[p][c.key] != null ? 1 : 0), 0);
+  }
+  function isGameOver(){
+    return filled(0) === CATS.length && filled(1) === CATS.length;
+  }
+
+  function pipPattern(n){
+    const map = {1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+    return new Set(map[n] || []);
+  }
+
+  function renderDice(){
+    diceWrap.innerHTML = '';
+    state.dice.forEach((val, idx) => {
+      // empty placeholder before first roll
+      if(val == null){
+        const empty = document.createElement('div');
+        empty.className = 'die empty';
+        empty.textContent = '?';
+        diceWrap.appendChild(empty);
+        return;
+      }
+
+      const die = document.createElement('div');
+      die.className = 'die' + (state.locked[idx] ? ' locked' : '');
+      const on = pipPattern(val);
+
+      const tag = document.createElement('div');
+      tag.className = 'keepTag';
+      tag.textContent = '고정';
+      die.appendChild(tag);
+
+      for(let i=1;i<=9;i++){
+        const pip = document.createElement('div');
+        pip.className = 'pip' + (on.has(i) ? ' on' : '');
+        die.appendChild(pip);
+      }
+
+      die.addEventListener('click', () => {
+        if(isGameOver() || !state.hasRolled) return; // ✅ 첫 롤 전엔 고정 불가
+        state.locked[idx] = !state.locked[idx];
+        renderDice();
+        renderScoreTable();
+      });
+
+      diceWrap.appendChild(die);
+    });
+  }
+
+  function renderScoreTable(){
+    scoreBody.innerHTML = '';
+
+    for(const cat of CATS){
+      const tr = document.createElement('tr');
+      const canPick = state.hasRolled && !isGameOver(); // ✅ 첫 롤 전엔 선택 불가
+      tr.className = canPick ? 'clickable' : 'disabledClick';
+
+      const tdName = document.createElement('td');
+      tdName.textContent = cat.label;
+      tdName.style.paddingLeft = '12px';
+
+      const tdP1 = document.createElement('td'); tdP1.className = 'pcol p1';
+      const tdP2 = document.createElement('td'); tdP2.className = 'pcol p2';
+
+      const v1 = state.scores[0][cat.key];
+      const v2 = state.scores[1][cat.key];
+
+      tdP1.innerHTML = (v1 != null) ? `<span class="lockedVal">${v1}</span>` : '';
+      tdP2.innerHTML = (v2 != null) ? `<span class="lockedVal">${v2}</span>` : '';
+
+      if(state.hasRolled){
+        if(state.p === 0 && v1 == null){
+          tdP1.innerHTML = `<span class="candVal">${scoreFor(cat.key, state.dice)}</span>`;
+        }
+        if(state.p === 1 && v2 == null){
+          tdP2.innerHTML = `<span class="candVal">${scoreFor(cat.key, state.dice)}</span>`;
+        }
+      }
+
+      tr.appendChild(tdName); tr.appendChild(tdP1); tr.appendChild(tdP2);
+
+      tr.addEventListener('click', () => {
+        if(!canPick) return;
+        pickCategory(cat.key);
+      });
+
+      scoreBody.appendChild(tr);
+
+      if(cat.key === 'sixes'){
+        const sub = document.createElement('tr');
+        sub.className = 'sectionRow';
+        sub.innerHTML = `
+          <td style="padding-left:12px;">상단 합(63점 이상 보너스)</td>
+          <td class="pcol p1">${upperTotal(0)}/63</td>
+          <td class="pcol p2">${upperTotal(1)}/63</td>
+        `;
+        scoreBody.appendChild(sub);
+
+        const bon = document.createElement('tr');
+        bon.className = 'sectionRow';
+        bon.innerHTML = `
+          <td style="padding-left:12px;">상단 보너스 +35점</td>
+          <td class="pcol p1">+${bonus(0)}</td>
+          <td class="pcol p2">+${bonus(1)}</td>
+        `;
+        scoreBody.appendChild(bon);
+      }
+    }
+
+    const tot = document.createElement('tr');
+    tot.className = 'totalRow';
+    tot.innerHTML = `
+      <td style="padding-left:12px;">총점</td>
+      <td class="pcol p1">${total(0)}</td>
+      <td class="pcol p2">${total(1)}</td>
+    `;
+    scoreBody.appendChild(tot);
+
+    scoreCard.classList.toggle('activeColP1', state.p === 0);
+    scoreCard.classList.toggle('activeColP2', state.p === 1);
+  }
+
+  function renderHeader(){
+    const r = Math.min(12, Math.max(filled(0), filled(1)) + 1);
+    turnNo.textContent = r;
+
+    if(state.p === 0){
+      whoDot.classList.remove('p2');
+      whoText.textContent = '플레이어 1';
+      whoText.style.color = 'var(--p1)';
+    }else{
+      whoDot.classList.add('p2');
+      whoText.textContent = '플레이어 2';
+      whoText.style.color = 'var(--p2)';
+    }
+  }
+
+  function renderBottom(){
+    rollsLeft.textContent = state.rollsLeft;
+    totalsEl.textContent = `${total(0)} / ${total(1)}`;
+
+    // ✅ 첫 롤 전에도 "굴리기"는 가능. 게임 끝이면 비활성.
+    rerollBtn.disabled = isGameOver();
+
+    if(isGameOver()){
+      const t1 = total(0), t2 = total(1);
+      winnerBox.style.display = 'block';
+      winnerBox.textContent =
+        (t1===t2) ? `무승부!  (P1 ${t1} : P2 ${t2})`
+        : (t1>t2) ? `플레이어 1 승!  (P1 ${t1} : P2 ${t2})`
+        : `플레이어 2 승!  (P1 ${t1} : P2 ${t2})`;
+    }else{
+      winnerBox.style.display = 'none';
+    }
+  }
+
+  function renderAll(){
+    renderHeader();
+    renderDice();
+    renderScoreTable();
+    renderBottom();
+  }
+
+  function roll(){
+    if(isGameOver()) return;
+    if(state.rollsLeft <= 0) return;
+
+    // ✅ 첫 롤이면 5개 생성
+    if(!state.hasRolled){
+      state.hasRolled = true;
+      state.dice = [randDie(), randDie(), randDie(), randDie(), randDie()];
+    }else{
+      for(let i=0;i<5;i++){
+        if(!state.locked[i]) state.dice[i] = randDie();
+      }
+    }
+
+    state.rollsLeft -= 1;
+    renderAll();
+  }
+
+  function pickCategory(key){
+    if(isGameOver()) return;
+    if(!state.hasRolled) return;
+    if(state.scores[state.p][key] != null) return;
+
+    state.scores[state.p][key] = scoreFor(key, state.dice);
+
+    // ✅ 다음 플레이어 턴: 다시 "비어있음"으로 시작
+    state.p = 1 - state.p;
+    state.rollsLeft = 3;
+    state.hasRolled = false;
+    state.dice = [null,null,null,null,null];
+    state.locked = [false,false,false,false,false];
+
+    renderAll();
+  }
+
+  function newGame(){
+    state.p = 0;
+    state.rollsLeft = 3;
+    state.hasRolled = false;
+    state.dice = [null,null,null,null,null];
+    state.locked = [false,false,false,false,false];
+    state.scores = [Object.create(null), Object.create(null)];
+    renderAll();
+  }
+
+  rerollBtn.addEventListener('click', roll);
+  newBtn.addEventListener('click', newGame);
+
+  newGame();
+})();
+</script>
+</body>
+</html>
